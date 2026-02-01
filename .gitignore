@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Firebase credentials (SENSITIVE - DO NOT COMMIT!)
+service-account.json
+
+# Environment variables
+.env
+.env.local
+
+# System files
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Vercel
+.vercel

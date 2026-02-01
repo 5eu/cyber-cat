@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber Cat - Admin Panel</title>
+  <style>
+    /* ============================================
+       Reset & Base
+       ============================================ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #0f0f1a;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+    }
+    
+    /* ============================================
+       Sidebar
+       ============================================ */
+    #sidebar {
+      width: 320px;
+      min-width: 320px;
+      background-color: #1a1a2e;
+      padding: 20px;
+      overflow-y: auto;
+      border-right: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .panel-section {
+      background-color: #252540;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    
+    .panel-section h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    
+    /* ============================================
+       Form Elements
+       ============================================ */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 6px;
+    }
+    
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background-color: #1a1a2e;
+      color: #fff;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #6366f1;
+    }
+    
+    .form-group input::placeholder {
+      color: #666;
+    }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background-color: #6366f1;
+      color: #fff;
+    }
+    
+    .btn-primary:hover {
+      background-color: #5558e3;
+    }
+    
+    .btn-success {
+      background-color: #10b981;
+      color: #fff;
+    }
+    
+    .btn-success:hover {
+      background-color: #0ea472;
+    }
+    
+    .btn-danger {
+      background-color: #ef4444;
+      color: #fff;
+    }
+    
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+    
+    .btn-secondary {
+      background-color: #444;
+      color: #fff;
+    }
+    
+    .btn-secondary:hover {
+      background-color: #555;
+    }
+    
+    .btn-block {
+      width: 100%;
+    }
+    
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* ============================================
+       Theme List
+       ============================================ */
+    .theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .theme-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background-color: #1a1a2e;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    .theme-item:hover {
+      background-color: #2a2a4e;
+    }
+    
+    .theme-item.active {
+      background-color: #6366f1;
+    }
+    
+    .theme-item span {
+      font-size: 14px;
+    }
+    
+    .theme-item .delete-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: none;
+      color: #666;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .theme-item .delete-btn:hover {
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+    
+    /* ============================================
+       Track List
+       ============================================ */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      background-color: #1a1a2e;
+      border-radius: 8px;
+    }
+    
+    .track-item input {
+      width: 60px;
+      padding: 6px 8px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      background-color: #252540;
+      color: #fff;
+      font-size: 13px;
+      text-align: center;
+    }
+    
+    .track-item label {
+      font-size: 12px;
+      color: #888;
+      min-width: 50px;
+    }
+    
+    .track-item .delete-btn {
+      margin-left: auto;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: none;
+      color: #666;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .track-item .delete-btn:hover {
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+    
+    /* ============================================
+       Object List
+       ============================================ */
+    .object-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    
+    .object-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background-color: #1a1a2e;
+      border-radius: 8px;
+    }
+    
+    .object-item img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: 4px;
+      background-color: #333;
+    }
+    
+    .object-item .info {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .object-item .name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .object-item .coords {
+      font-size: 12px;
+      color: #888;
+    }
+    
+    .object-item .delete-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background-color: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    
+    .object-item .delete-btn:hover {
+      background-color: rgba(239, 68, 68, 0.2);
+    }
+    
+    /* ============================================
+       Main Content - Preview
+       ============================================ */
+    #main-content {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    #preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    #preview-header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+    
+    #connection-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #888;
+    }
+    
+    #connection-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #ef4444;
+    }
+    
+    #connection-dot.connected {
+      background-color: #10b981;
+    }
+    
+    /* ============================================
+       Preview Stage
+       ============================================ */
+    #preview-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    
+    #preview-stage {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      background-color: #1a1a2e;
+      cursor: crosshair;
+    }
+    
+    #preview-background {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      z-index: 1;
+    }
+    
+    #preview-objects {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+    
+    .preview-object {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      cursor: move;
+      user-select: none;
+      transition: box-shadow 0.2s;
+    }
+    
+    .preview-object:hover {
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+    
+    .preview-object.dragging {
+      opacity: 0.8;
+      z-index: 100;
+    }
+    
+    .preview-object img {
+      max-width: 80px;
+      max-height: 80px;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+    }
+    
+    /* Placement indicator */
+    #placement-indicator {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border: 2px dashed #6366f1;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+      z-index: 50;
+    }
+    
+    #placement-indicator.show {
+      display: block;
+    }
+    
+    /* ============================================
+       Modal
+       ============================================ */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .modal-overlay.show {
+      display: flex;
+    }
+    
+    .modal {
+      background-color: #1a1a2e;
+      border-radius: 16px;
+      padding: 24px;
+      width: 400px;
+      max-width: 90vw;
+    }
+    
+    .modal h2 {
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .modal .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    
+    .modal .form-actions .btn {
+      flex: 1;
+    }
+    
+    /* ============================================
+       Toast
+       ============================================ */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background-color: #10b981;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s;
+      z-index: 2000;
+    }
+    
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    #toast.error {
+      background-color: #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <!-- Theme Management -->
+    <div class="panel-section">
+      <h3>🎨 主题管理</h3>
+      <div class="theme-list" id="theme-list">
+        <!-- Themes will be rendered here -->
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top: 12px;" onclick="showCreateThemeModal()">
+        + 新建主题
+      </button>
+    </div>
+    
+    <!-- Current Theme Settings -->
+    <div class="panel-section" id="theme-settings" style="display: none;">
+      <h3>⚙️ 当前主题设置</h3>
+      <div class="form-group">
+        <label>主题名称</label>
+        <input type="text" id="theme-name" placeholder="输入主题名称">
+      </div>
+      <div class="form-group">
+        <label>背景图片</label>
+        <input type="text" id="theme-background" placeholder="/assets/backgrounds/xxx.png 或 URL">
+      </div>
+      <button class="btn btn-success btn-block" onclick="saveThemeSettings()">
+        💾 保存设置
+      </button>
+    </div>
+    
+    <!-- Track Configuration -->
+    <div class="panel-section" id="track-panel" style="display: none;">
+      <h3>🛤️ 轨道配置</h3>
+      <p style="font-size: 12px; color: #888; margin-bottom: 10px;">
+        猫咪只会在这些水平轨道上行走
+      </p>
+      <div class="track-list" id="track-list">
+        <!-- Tracks will be rendered here -->
+      </div>
+      <button class="btn btn-secondary btn-block" style="margin-top: 10px;" onclick="addTrack()">
+        + 添加轨道
+      </button>
+    </div>
+    
+    <!-- Object Management -->
+    <div class="panel-section" id="object-panel" style="display: none;">
+      <h3>📦 物体管理</h3>
+      <div class="object-list" id="object-list">
+        <!-- Objects will be rendered here -->
+      </div>
+      <button class="btn btn-secondary btn-block" style="margin-top: 12px;" onclick="showAddObjectModal()">
+        + 添加物体
+      </button>
+    </div>
+    
+    <!-- Actions -->
+    <div class="panel-section">
+      <h3>🎮 操作</h3>
+      <button class="btn btn-success btn-block" onclick="activateCurrentTheme()" id="activate-btn" disabled>
+        ▶️ 激活当前主题
+      </button>
+      <p style="font-size: 12px; color: #666; margin-top: 8px; text-align: center;">
+        点击预览区域放置物体
+      </p>
+    </div>
+  </div>
+  
+  <!-- Main Content -->
+  <div id="main-content">
+    <div id="preview-header">
+      <h1>Cyber Cat 管理面板</h1>
+      <div id="connection-status">
+        <div id="connection-dot"></div>
+        <span id="connection-text">连接中...</span>
+      </div>
+    </div>
+    
+    <div id="preview-wrapper">
+      <div id="preview-stage" onclick="handleStageClick(event)">
+        <div id="preview-background"></div>
+        <div id="preview-objects"></div>
+        <div id="placement-indicator"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Create Theme Modal -->
+  <div class="modal-overlay" id="create-theme-modal">
+    <div class="modal">
+      <h2>新建主题</h2>
+      <div class="form-group">
+        <label>主题名称</label>
+        <input type="text" id="new-theme-name" placeholder="例如：街道、公园">
+      </div>
+      <div class="form-group">
+        <label>背景图片</label>
+        <input type="text" id="new-theme-bg" placeholder="/assets/backgrounds/xxx.png 或 URL">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="hideModal('create-theme-modal')">取消</button>
+        <button class="btn btn-primary" onclick="createTheme()">创建</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Add Object Modal -->
+  <div class="modal-overlay" id="add-object-modal">
+    <div class="modal">
+      <h2>添加物体</h2>
+      <div class="form-group">
+        <label>物体名称</label>
+        <input type="text" id="new-object-name" placeholder="例如：垃圾桶、长椅">
+      </div>
+      <div class="form-group">
+        <label>静态图片</label>
+        <input type="text" id="new-object-image" placeholder="/assets/objects/xxx.png 或 URL">
+      </div>
+      <div class="form-group">
+        <label>互动动画 (可选)</label>
+        <input type="text" id="new-object-action" placeholder="互动时显示的 GIF">
+      </div>
+      <div class="form-group">
+        <label>互动时长 (秒)</label>
+        <input type="number" id="new-object-duration" value="3" min="1" max="30">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="hideModal('add-object-modal')">取消</button>
+        <button class="btn btn-primary" onclick="addObject()">添加</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast -->
+  <div id="toast"></div>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  
+  <script>
+    // ============================================
+    // Firebase Configuration
+    // ============================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyB0vl6e0EN0QuL4fOd83ohUcDChnlCd00E",
+      authDomain: "online-cat-d69bc.firebaseapp.com",
+      databaseURL: "https://online-cat-d69bc-default-rtdb.firebaseio.com",
+      projectId: "online-cat-d69bc",
+      storageBucket: "online-cat-d69bc.firebasestorage.app",
+      messagingSenderId: "1079259243748",
+      appId: "1:1079259243748:web:7db3a330c706460b76f8f1",
+      measurementId: "G-1WNVZWEPDT"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    // ============================================
+    // State
+    // ============================================
+    let themes = {};
+    let currentThemeId = null;
+    let selectedObjectId = null;
+    let pendingPlacement = null;
+    let isDragging = false;
+    let dragTarget = null;
+    let dragOffset = { x: 0, y: 0 };
+    
+    // ============================================
+    // DOM Elements
+    // ============================================
+    const themeList = document.getElementById('theme-list');
+    const themeSettings = document.getElementById('theme-settings');
+    const objectPanel = document.getElementById('object-panel');
+    const objectList = document.getElementById('object-list');
+    const previewBackground = document.getElementById('preview-background');
+    const previewObjects = document.getElementById('preview-objects');
+    const placementIndicator = document.getElementById('placement-indicator');
+    const connectionDot = document.getElementById('connection-dot');
+    const connectionText = document.getElementById('connection-text');
+    const activateBtn = document.getElementById('activate-btn');
+    
+    // ============================================
+    // Toast
+    // ============================================
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', isError);
+      toast.classList.add('show');
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+    
+    // ============================================
+    // Modal
+    // ============================================
+    function showModal(id) {
+      document.getElementById(id).classList.add('show');
+    }
+    
+    function hideModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+    
+    function showCreateThemeModal() {
+      document.getElementById('new-theme-name').value = '';
+      document.getElementById('new-theme-bg').value = '';
+      showModal('create-theme-modal');
+    }
+    
+    function showAddObjectModal() {
+      if (!currentThemeId) {
+        showToast('请先选择一个主题', true);
+        return;
+      }
+      document.getElementById('new-object-name').value = '';
+      document.getElementById('new-object-image').value = '';
+      document.getElementById('new-object-action').value = '';
+      document.getElementById('new-object-duration').value = '3';
+      showModal('add-object-modal');
+    }
+    
+    // ============================================
+    // Theme Management
+    // ============================================
+    function renderThemeList() {
+      themeList.innerHTML = '';
+      
+      for (const id in themes) {
+        const theme = themes[id];
+        const item = document.createElement('div');
+        item.className = `theme-item${id === currentThemeId ? ' active' : ''}`;
+        item.innerHTML = `
+          <span>${theme.name || id}</span>
+          <button class="delete-btn" onclick="event.stopPropagation(); deleteTheme('${id}')" title="删除">🗑️</button>
+        `;
+        item.onclick = () => selectTheme(id);
+        themeList.appendChild(item);
+      }
+    }
+    
+    function selectTheme(id) {
+      currentThemeId = id;
+      renderThemeList();
+      renderThemeSettings();
+      renderTrackList();
+      renderPreview();
+      renderObjectList();
+      
+      themeSettings.style.display = 'block';
+      document.getElementById('track-panel').style.display = 'block';
+      objectPanel.style.display = 'block';
+      activateBtn.disabled = false;
+    }
+    
+    function renderThemeSettings() {
+      if (!currentThemeId || !themes[currentThemeId]) return;
+      
+      const theme = themes[currentThemeId];
+      document.getElementById('theme-name').value = theme.name || '';
+      document.getElementById('theme-background').value = theme.background || '';
+    }
+    
+    async function saveThemeSettings() {
+      if (!currentThemeId) return;
+      
+      const name = document.getElementById('theme-name').value.trim();
+      const background = document.getElementById('theme-background').value.trim();
+      
+      try {
+        await db.ref(`themes/${currentThemeId}`).update({
+          name,
+          background
+        });
+        showToast('主题设置已保存');
+      } catch (error) {
+        console.error('Save theme error:', error);
+        showToast('保存失败', true);
+      }
+    }
+    
+    async function createTheme() {
+      const name = document.getElementById('new-theme-name').value.trim();
+      const background = document.getElementById('new-theme-bg').value.trim();
+      
+      if (!name) {
+        showToast('请输入主题名称', true);
+        return;
+      }
+      
+      try {
+        const newRef = db.ref('themes').push();
+        await newRef.set({
+          name,
+          background,
+          objects: {}
+        });
+        
+        hideModal('create-theme-modal');
+        showToast('主题创建成功');
+        
+        // Select the new theme
+        selectTheme(newRef.key);
+      } catch (error) {
+        console.error('Create theme error:', error);
+        showToast('创建失败', true);
+      }
+    }
+    
+    async function deleteTheme(id) {
+      if (!confirm('确定要删除这个主题吗？')) return;
+      
+      try {
+        await db.ref(`themes/${id}`).remove();
+        
+        if (currentThemeId === id) {
+          currentThemeId = null;
+          themeSettings.style.display = 'none';
+          document.getElementById('track-panel').style.display = 'none';
+          objectPanel.style.display = 'none';
+          activateBtn.disabled = true;
+          previewBackground.style.backgroundImage = '';
+          previewObjects.innerHTML = '';
+          document.querySelectorAll('.track-line').forEach(el => el.remove());
+        }
+        
+        showToast('主题已删除');
+      } catch (error) {
+        console.error('Delete theme error:', error);
+        showToast('删除失败', true);
+      }
+    }
+    
+    async function activateCurrentTheme() {
+      if (!currentThemeId) return;
+      
+      try {
+        await db.ref('currentTheme').set(currentThemeId);
+        showToast('主题已激活');
+      } catch (error) {
+        console.error('Activate theme error:', error);
+        showToast('激活失败', true);
+      }
+    }
+    
+    // ============================================
+    // Track Management
+    // ============================================
+    const DEFAULT_TRACKS = [
+      { y: 65, scale: 0.7, name: '远景' },
+      { y: 77, scale: 0.85, name: '中景' },
+      { y: 88, scale: 1.0, name: '近景' }
+    ];
+    
+    function renderTrackList() {
+      const trackList = document.getElementById('track-list');
+      trackList.innerHTML = '';
+      
+      if (!currentThemeId || !themes[currentThemeId]) return;
+      
+      const tracks = themes[currentThemeId].tracks || DEFAULT_TRACKS;
+      
+      tracks.forEach((track, index) => {
+        const item = document.createElement('div');
+        item.className = 'track-item';
+        item.innerHTML = `
+          <label>Y位置:</label>
+          <input type="number" value="${track.y}" min="0" max="100" 
+                 onchange="updateTrack(${index}, 'y', this.value)">
+          <label>缩放:</label>
+          <input type="number" value="${track.scale}" min="0.3" max="1.5" step="0.05"
+                 onchange="updateTrack(${index}, 'scale', this.value)">
+          <button class="delete-btn" onclick="deleteTrack(${index})" title="删除">🗑️</button>
+        `;
+        trackList.appendChild(item);
+      });
+      
+      // 在预览中显示轨道线
+      renderTrackLines(tracks);
+    }
+    
+    function renderTrackLines(tracks) {
+      // 移除旧的轨道线
+      document.querySelectorAll('.track-line').forEach(el => el.remove());
+      
+      const stage = document.getElementById('preview-stage');
+      tracks.forEach((track, index) => {
+        const line = document.createElement('div');
+        line.className = 'track-line';
+        line.style.cssText = `
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: ${track.y}%;
+          height: 2px;
+          background: rgba(99, 102, 241, 0.5);
+          pointer-events: none;
+          z-index: 10;
+        `;
+        line.innerHTML = `<span style="position:absolute;left:5px;top:-18px;font-size:11px;color:#6366f1;">轨道${index + 1} (${track.y}%)</span>`;
+        stage.appendChild(line);
+      });
+    }
+    
+    async function updateTrack(index, field, value) {
+      if (!currentThemeId) return;
+      
+      const tracks = themes[currentThemeId].tracks || [...DEFAULT_TRACKS];
+      tracks[index][field] = parseFloat(value);
+      
+      try {
+        await db.ref(`themes/${currentThemeId}/tracks`).set(tracks);
+        showToast('轨道已更新');
+      } catch (error) {
+        console.error('Update track error:', error);
+        showToast('更新失败', true);
+      }
+    }
+    
+    async function addTrack() {
+      if (!currentThemeId) return;
+      
+      const tracks = themes[currentThemeId].tracks || [...DEFAULT_TRACKS];
+      tracks.push({ y: 75, scale: 0.9, name: `轨道${tracks.length + 1}` });
+      
+      try {
+        await db.ref(`themes/${currentThemeId}/tracks`).set(tracks);
+        showToast('轨道已添加');
+      } catch (error) {
+        console.error('Add track error:', error);
+        showToast('添加失败', true);
+      }
+    }
+    
+    async function deleteTrack(index) {
+      if (!currentThemeId) return;
+      
+      const tracks = themes[currentThemeId].tracks || [...DEFAULT_TRACKS];
+      if (tracks.length <= 1) {
+        showToast('至少保留一条轨道', true);
+        return;
+      }
+      
+      tracks.splice(index, 1);
+      
+      try {
+        await db.ref(`themes/${currentThemeId}/tracks`).set(tracks);
+        showToast('轨道已删除');
+      } catch (error) {
+        console.error('Delete track error:', error);
+        showToast('删除失败', true);
+      }
+    }
+    
+    // ============================================
+    // Object Management
+    // ============================================
+    function renderObjectList() {
+      objectList.innerHTML = '';
+      
+      if (!currentThemeId || !themes[currentThemeId]) return;
+      
+      const objects = themes[currentThemeId].objects || {};
+      
+      for (const id in objects) {
+        const obj = objects[id];
+        const item = document.createElement('div');
+        item.className = 'object-item';
+        item.innerHTML = `
+          <img src="${obj.image || '/assets/objects/default.png'}" alt="${obj.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22><rect fill=%22%23333%22 width=%2240%22 height=%2240%22/></svg>'">
+          <div class="info">
+            <div class="name">${obj.name || id}</div>
+            <div class="coords">(${(obj.x || 0).toFixed(1)}%, ${(obj.y || 0).toFixed(1)}%)</div>
+          </div>
+          <button class="delete-btn" onclick="deleteObject('${id}')" title="删除">🗑️</button>
+        `;
+        objectList.appendChild(item);
+      }
+    }
+    
+    async function addObject() {
+      if (!currentThemeId) return;
+      
+      const name = document.getElementById('new-object-name').value.trim();
+      const image = document.getElementById('new-object-image').value.trim();
+      const actionImg = document.getElementById('new-object-action').value.trim();
+      const duration = parseInt(document.getElementById('new-object-duration').value) || 3;
+      
+      if (!name) {
+        showToast('请输入物体名称', true);
+        return;
+      }
+      
+      // Store pending object for placement
+      pendingPlacement = {
+        name,
+        image,
+        actionImg: actionImg || null,
+        duration
+      };
+      
+      hideModal('add-object-modal');
+      showToast('请在预览区域点击放置物体');
+      placementIndicator.classList.add('show');
+    }
+    
+    async function placeObject(x, y) {
+      if (!pendingPlacement || !currentThemeId) return;
+      
+      try {
+        const newRef = db.ref(`themes/${currentThemeId}/objects`).push();
+        await newRef.set({
+          ...pendingPlacement,
+          x,
+          y
+        });
+        
+        showToast('物体已放置');
+      } catch (error) {
+        console.error('Place object error:', error);
+        showToast('放置失败', true);
+      } finally {
+        pendingPlacement = null;
+        placementIndicator.classList.remove('show');
+      }
+    }
+    
+    async function updateObjectPosition(id, x, y) {
+      if (!currentThemeId) return;
+      
+      try {
+        await db.ref(`themes/${currentThemeId}/objects/${id}`).update({ x, y });
+      } catch (error) {
+        console.error('Update position error:', error);
+      }
+    }
+    
+    async function deleteObject(id) {
+      if (!currentThemeId) return;
+      if (!confirm('确定要删除这个物体吗？')) return;
+      
+      try {
+        await db.ref(`themes/${currentThemeId}/objects/${id}`).remove();
+        showToast('物体已删除');
+      } catch (error) {
+        console.error('Delete object error:', error);
+        showToast('删除失败', true);
+      }
+    }
+    
+    // ============================================
+    // Preview Rendering
+    // ============================================
+    function renderPreview() {
+      if (!currentThemeId || !themes[currentThemeId]) {
+        previewBackground.style.backgroundImage = '';
+        previewObjects.innerHTML = '';
+        return;
+      }
+      
+      const theme = themes[currentThemeId];
+      
+      // Render background
+      if (theme.background) {
+        previewBackground.style.backgroundImage = `url('${theme.background}')`;
+      } else {
+        previewBackground.style.backgroundImage = 'linear-gradient(to bottom, #87CEEB, #98FB98)';
+      }
+      
+      // Render objects
+      previewObjects.innerHTML = '';
+      const objects = theme.objects || {};
+      
+      for (const id in objects) {
+        const obj = objects[id];
+        if (obj.x === undefined || obj.y === undefined) continue;
+        
+        const el = document.createElement('div');
+        el.className = 'preview-object';
+        el.dataset.objectId = id;
+        el.style.left = `${obj.x}%`;
+        el.style.top = `${obj.y}%`;
+        
+        const img = document.createElement('img');
+        img.src = obj.image || '/assets/objects/default.png';
+        img.alt = obj.name || id;
+        img.onerror = function() {
+          this.src = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><rect fill=%22%23333%22 width=%2260%22 height=%2260%22/><text x=%2230%22 y=%2235%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2212%22>?</text></svg>';
+        };
+        
+        el.appendChild(img);
+        previewObjects.appendChild(el);
+        
+        // Add drag events
+        el.addEventListener('mousedown', startDrag);
+      }
+    }
+    
+    // ============================================
+    // Stage Interaction
+    // ============================================
+    function handleStageClick(event) {
+      if (isDragging) return;
+      
+      const stage = document.getElementById('preview-stage');
+      const rect = stage.getBoundingClientRect();
+      
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      
+      if (pendingPlacement) {
+        placeObject(x, y);
+      }
+    }
+    
+    function startDrag(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      
+      const target = event.currentTarget;
+      const objectId = target.dataset.objectId;
+      
+      if (!objectId) return;
+      
+      isDragging = true;
+      dragTarget = target;
+      dragTarget.classList.add('dragging');
+      
+      const rect = target.getBoundingClientRect();
+      dragOffset = {
+        x: event.clientX - rect.left - rect.width / 2,
+        y: event.clientY - rect.top
+      };
+      
+      document.addEventListener('mousemove', doDrag);
+      document.addEventListener('mouseup', endDrag);
+    }
+    
+    function doDrag(event) {
+      if (!isDragging || !dragTarget) return;
+      
+      const stage = document.getElementById('preview-stage');
+      const rect = stage.getBoundingClientRect();
+      
+      let x = ((event.clientX - rect.left - dragOffset.x) / rect.width) * 100;
+      let y = ((event.clientY - rect.top - dragOffset.y) / rect.height) * 100;
+      
+      // Clamp to stage bounds
+      x = Math.max(0, Math.min(100, x));
+      y = Math.max(0, Math.min(100, y));
+      
+      dragTarget.style.left = `${x}%`;
+      dragTarget.style.top = `${y}%`;
+    }
+    
+    function endDrag(event) {
+      if (!isDragging || !dragTarget) return;
+      
+      const stage = document.getElementById('preview-stage');
+      const rect = stage.getBoundingClientRect();
+      
+      let x = ((event.clientX - rect.left - dragOffset.x) / rect.width) * 100;
+      let y = ((event.clientY - rect.top - dragOffset.y) / rect.height) * 100;
+      
+      x = Math.max(0, Math.min(100, x));
+      y = Math.max(0, Math.min(100, y));
+      
+      const objectId = dragTarget.dataset.objectId;
+      if (objectId) {
+        updateObjectPosition(objectId, x, y);
+      }
+      
+      dragTarget.classList.remove('dragging');
+      isDragging = false;
+      dragTarget = null;
+      
+      document.removeEventListener('mousemove', doDrag);
+      document.removeEventListener('mouseup', endDrag);
+    }
+    
+    // Track mouse for placement indicator
+    document.getElementById('preview-stage').addEventListener('mousemove', (event) => {
+      if (!pendingPlacement) return;
+      
+      const stage = document.getElementById('preview-stage');
+      const rect = stage.getBoundingClientRect();
+      
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      
+      placementIndicator.style.left = `${x}%`;
+      placementIndicator.style.top = `${y}%`;
+    });
+    
+    // ============================================
+    // Firebase Listeners
+    // ============================================
+    function setupFirebaseListeners() {
+      // Connection state
+      db.ref('.info/connected').on('value', (snapshot) => {
+        const isConnected = snapshot.val() === true;
+        connectionDot.classList.toggle('connected', isConnected);
+        connectionText.textContent = isConnected ? '已连接' : '连接中...';
+      });
+      
+      // Themes
+      db.ref('themes').on('value', (snapshot) => {
+        themes = snapshot.val() || {};
+        renderThemeList();
+        
+        // Re-render current theme if selected
+        if (currentThemeId && themes[currentThemeId]) {
+          renderThemeSettings();
+          renderTrackList();
+          renderPreview();
+          renderObjectList();
+        }
+      });
+    }
+    
+    // ============================================
+    // Initialization
+    // ============================================
+    function init() {
+      console.log('🔧 Initializing Admin Panel...');
+      setupFirebaseListeners();
+    }
+    
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

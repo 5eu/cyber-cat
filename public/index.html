@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cyber Cat - Viewer</title>
+  <style>
+    /* ============================================
+       Reset & Base
+       ============================================ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    
+    /* ============================================
+       16:9 Cinema Container (Letterboxing)
+       强制所有设备显示完整的 16:9 画面
+       ============================================ */
+    #game-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #000;
+      overflow: hidden;
+    }
+    
+    #game-stage {
+      position: relative;
+      background-color: #1a1a2e;
+      overflow: hidden;
+      /* 默认尺寸，会被 JS 覆盖 */
+      width: 100vw;
+      height: 56.25vw; /* 100 / 16 * 9 */
+    }
+    
+    /* 
+     * 关键：使用 JS 计算精确尺寸
+     * CSS aspect-ratio 在某些移动浏览器上不可靠
+     */
+    
+    /* ============================================
+       Background Layer
+       ============================================ */
+    #background-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: 1;
+    }
+    
+    /* ============================================
+       Objects Layer
+       ============================================ */
+    #objects-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+    
+    .game-object {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    
+    .game-object img {
+      max-width: 100px;
+      max-height: 100px;
+      width: auto;
+      height: auto;
+    }
+    
+    .game-object.hidden {
+      opacity: 0;
+    }
+    
+    /* ============================================
+       Cat Layer
+       ============================================ */
+    #cat-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+    }
+    
+    #cat {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      transform-origin: center bottom;
+      pointer-events: none;
+      will-change: transform, left, top;
+      transition: transform 0.1s ease-out; /* 平滑缩放过渡 */
+    }
+    
+    #cat img {
+      width: 80px;
+      height: auto;
+      display: block;
+    }
+    
+    /* 轨道跳跃动画 */
+    #cat.jumping {
+      animation: cat-jump 0.8s ease-in-out;
+    }
+    
+    @keyframes cat-jump {
+      0% { transform: translate(-50%, -100%) scale(var(--cat-scale, 1)); }
+      40% { transform: translate(-50%, -130%) scale(var(--cat-scale, 1)); }
+      100% { transform: translate(-50%, -100%) scale(var(--cat-scale, 1)); }
+    }
+    
+    /* GIF 动画速度控制 - 通过改变 img 的 animation */
+    #cat img.speed-slow {
+      animation: none;
+    }
+    #cat img.speed-fast {
+      /* 快速移动时可以添加轻微模糊效果增强速度感 */
+      filter: blur(0.3px);
+    }
+    
+    /* ============================================
+       Orientation Lock Overlay
+       ============================================ */
+    #orientation-lock {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.95);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    
+    #orientation-lock.show {
+      display: flex;
+    }
+    
+    #orientation-lock .icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      animation: rotate-phone 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes rotate-phone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(90deg); }
+    }
+    
+    #orientation-lock h2 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    
+    #orientation-lock p {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+    
+    /* ============================================
+       Loading Overlay
+       ============================================ */
+    #loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      color: #fff;
+      transition: opacity 0.5s ease;
+    }
+    
+    #loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* ============================================
+       Status Indicator
+       ============================================ */
+    #status-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    #status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #f00;
+    }
+    
+    #status-dot.connected {
+      background-color: #0f0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Orientation Lock Overlay -->
+  <div id="orientation-lock">
+    <div class="icon">📱</div>
+    <h2>请旋转手机</h2>
+    <p>横屏模式以获得最佳体验</p>
+  </div>
+  
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p>正在加载猫咪资源...</p>
+  </div>
+  
+  <!-- Game Container -->
+  <div id="game-wrapper">
+    <div id="game-stage">
+      <div id="background-layer"></div>
+      <div id="objects-layer"></div>
+      <div id="cat-layer">
+        <div id="cat">
+          <img id="cat-sprite" src="" alt="Cat">
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <div id="status-dot"></div>
+    <span id="status-text">连接中...</span>
+  </div>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  
+  <script>
+    // ============================================
+    // Firebase Configuration
+    // ============================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyB0vl6e0EN0QuL4fOd83ohUcDChnlCd00E",
+      authDomain: "online-cat-d69bc.firebaseapp.com",
+      databaseURL: "https://online-cat-d69bc-default-rtdb.firebaseio.com",
+      projectId: "online-cat-d69bc",
+      storageBucket: "online-cat-d69bc.firebasestorage.app",
+      messagingSenderId: "1079259243748",
+      appId: "1:1079259243748:web:7db3a330c706460b76f8f1",
+      measurementId: "G-1WNVZWEPDT"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    // ============================================
+    // DOM Elements
+    // ============================================
+    const orientationLock = document.getElementById('orientation-lock');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const backgroundLayer = document.getElementById('background-layer');
+    const objectsLayer = document.getElementById('objects-layer');
+    const catElement = document.getElementById('cat');
+    const catSprite = document.getElementById('cat-sprite');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    
+    // ============================================
+    // Game State
+    // ============================================
+    let isConnected = false;
+    let isPaused = false;
+    let currentThemeId = null;
+    let themeData = null;
+    let currentCommand = null;
+    let lastRenderTime = 0;
+    
+    // 时间同步：计算与服务器的时间差
+    let serverTimeOffset = 0; // 本地时间 - 服务器时间
+    
+    // Cat sprites (preloaded)
+    const catSprites = {
+      stand: '/assets/cat/stand.gif',
+      walk: '/assets/cat/walk.gif',
+      touch: '/assets/cat/touch.gif'
+    };
+    
+    // Preloaded images cache (stores Blob URLs for GIF replay)
+    const imageCache = new Map();
+    const blobCache = new Map();
+    
+    // Current sprite tracking (to avoid unnecessary reloads)
+    let currentSpriteName = null;
+    
+    // ============================================
+    // A. 16:9 尺寸计算 & Orientation Detection
+    // ============================================
+    const gameStage = document.getElementById('game-stage');
+    
+    /**
+     * 强制计算 16:9 画面尺寸 (确保完整显示)
+     */
+    function resizeGameStage() {
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      const targetRatio = 16 / 9;
+      const windowRatio = windowWidth / windowHeight;
+      
+      let stageWidth, stageHeight;
+      
+      if (windowRatio > targetRatio) {
+        // 窗口更宽，以高度为基准
+        stageHeight = windowHeight;
+        stageWidth = windowHeight * targetRatio;
+      } else {
+        // 窗口更高，以宽度为基准
+        stageWidth = windowWidth;
+        stageHeight = windowWidth / targetRatio;
+      }
+      
+      gameStage.style.width = `${stageWidth}px`;
+      gameStage.style.height = `${stageHeight}px`;
+      
+      console.log(`📐 Stage resized: ${stageWidth.toFixed(0)}x${stageHeight.toFixed(0)} (window: ${windowWidth}x${windowHeight})`);
+    }
+    
+    function checkOrientation() {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      
+      if (isPortrait) {
+        orientationLock.classList.add('show');
+        isPaused = true;
+      } else {
+        orientationLock.classList.remove('show');
+        isPaused = false;
+        // 横屏时重新计算尺寸
+        resizeGameStage();
+      }
+    }
+    
+    window.addEventListener('resize', () => {
+      checkOrientation();
+      resizeGameStage();
+    });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        checkOrientation();
+        resizeGameStage();
+      }, 100);
+    });
+    
+    // ============================================
+    // Preloader - 使用 Blob URL 确保 GIF 动画播放
+    // ============================================
+    async function preloadImage(src) {
+      if (blobCache.has(src)) {
+        return blobCache.get(src);
+      }
+      
+      try {
+        // 获取图片为 Blob
+        const response = await fetch(src);
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        
+        // 预加载到浏览器
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = blobUrl;
+        });
+        
+        // 缓存原始 blob 和 URL
+        blobCache.set(src, { blob, blobUrl });
+        imageCache.set(src, img);
+        
+        return { blob, blobUrl };
+      } catch (error) {
+        console.warn(`Failed to preload: ${src}`, error);
+        return null;
+      }
+    }
+    
+    /**
+     * 获取 GIF 的新 Blob URL (强制重新播放动画)
+     */
+    function getFreshGifUrl(src) {
+      const cached = blobCache.get(src);
+      if (cached) {
+        // 创建新的 Blob URL 强制 GIF 从头播放
+        return URL.createObjectURL(cached.blob);
+      }
+      // 降级：添加时间戳
+      return src + '?t=' + Date.now();
+    }
+    
+    async function preloadCatSprites() {
+      const promises = Object.values(catSprites).map(src => preloadImage(src));
+      await Promise.all(promises);
+      console.log('🐱 Cat sprites preloaded');
+    }
+    
+    async function preloadThemeAssets() {
+      if (!themeData) return;
+      
+      const promises = [];
+      
+      // Preload background
+      if (themeData.background) {
+        promises.push(preloadImage(themeData.background));
+      }
+      
+      // Preload objects
+      if (themeData.objects) {
+        for (const objId in themeData.objects) {
+          const obj = themeData.objects[objId];
+          if (obj.image) promises.push(preloadImage(obj.image));
+          if (obj.actionImg) promises.push(preloadImage(obj.actionImg));
+        }
+      }
+      
+      await Promise.all(promises);
+      console.log('📦 Theme assets preloaded');
+    }
+    
+    // ============================================
+    // Theme Rendering
+    // ============================================
+    function renderBackground() {
+      if (themeData && themeData.background) {
+        backgroundLayer.style.backgroundImage = `url('${themeData.background}')`;
+      } else {
+        backgroundLayer.style.backgroundImage = 'linear-gradient(to bottom, #87CEEB, #98FB98)';
+      }
+    }
+    
+    function renderObjects() {
+      objectsLayer.innerHTML = '';
+      
+      if (!themeData || !themeData.objects) return;
+      
+      for (const objId in themeData.objects) {
+        const obj = themeData.objects[objId];
+        if (!obj.image || obj.x === undefined || obj.y === undefined) continue;
+        
+        const objEl = document.createElement('div');
+        objEl.className = 'game-object';
+        objEl.id = `obj-${objId}`;
+        objEl.style.left = `${obj.x}%`;
+        objEl.style.top = `${obj.y}%`;
+        
+        const img = document.createElement('img');
+        img.src = obj.image;
+        img.alt = obj.name || objId;
+        
+        objEl.appendChild(img);
+        objectsLayer.appendChild(objEl);
+      }
+    }
+    
+    // ============================================
+    // B. Time-Based Synchronization Engine
+    // ============================================
+    function lerp(start, end, t) {
+      return start + (end - start) * Math.min(1, Math.max(0, t));
+    }
+    
+    function easeInOutQuad(t) {
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+    
+    // 当前猫咪朝向 (1=右, -1=左)
+    let catDirection = 1;
+    
+    function updateCatPosition() {
+      if (!currentCommand) return;
+      
+      const now = Date.now();
+      // 使用调整后的本地开始时间
+      const startTime = currentCommand.localStartTime || currentCommand.startTime;
+      const elapsed = now - startTime;
+      const progress = Math.min(1, Math.max(0, elapsed / currentCommand.duration));
+      const easedProgress = easeInOutQuad(progress);
+      
+      // 计算当前位置
+      const currentX = lerp(currentCommand.startX, currentCommand.targetX, easedProgress);
+      const currentY = lerp(currentCommand.startY, currentCommand.targetY, easedProgress);
+      
+      // 应用位置
+      catElement.style.left = `${currentX}%`;
+      catElement.style.top = `${currentY}%`;
+      
+      // 缩放
+      const scale = currentCommand.scale || 1;
+      
+      // 方向翻转
+      if (currentCommand.type === 'walk' && currentCommand.targetX !== currentCommand.startX) {
+        catDirection = currentCommand.targetX > currentCommand.startX ? 1 : -1;
+      } else if (currentCommand.type === 'edge_touch') {
+        catDirection = currentCommand.edgeSide === 'left' ? -1 : 1;
+      }
+      
+      // 应用 transform
+      const scaleX = scale * catDirection;
+      const scaleY = scale;
+      catElement.style.transform = `translate(-50%, -100%) scale(${scaleX}, ${scaleY})`;
+      
+      // 跳跃动画
+      if (currentCommand.type === 'jump') {
+        if (progress < 1 && !catElement.classList.contains('jumping')) {
+          catElement.classList.add('jumping');
+          catElement.style.setProperty('--cat-scale', scale);
+        }
+      } else {
+        catElement.classList.remove('jumping');
+      }
+      
+      // 物体可见性
+      if (currentCommand.type === 'interact' && currentCommand.objId) {
+        const objEl = document.getElementById(`obj-${currentCommand.objId}`);
+        if (objEl) {
+          objEl.classList.toggle('hidden', progress < 1);
+        }
+      }
+    }
+    
+    /**
+     * 设置猫咪精灵图 (确保 GIF 动画播放)
+     */
+    function setCatSprite(spriteName, customSrc = null) {
+      const src = customSrc || catSprites[spriteName];
+      
+      // 如果是同一个精灵，不重新加载（保持动画连续）
+      if (currentSpriteName === (customSrc || spriteName)) {
+        return;
+      }
+      
+      currentSpriteName = customSrc || spriteName;
+      
+      // 使用新的 Blob URL 强制 GIF 从头播放
+      const freshUrl = getFreshGifUrl(src);
+      catSprite.src = freshUrl;
+      
+      // 清理旧的 Blob URL（延迟清理，避免闪烁）
+      setTimeout(() => {
+        if (freshUrl.startsWith('blob:') && catSprite.src !== freshUrl) {
+          URL.revokeObjectURL(freshUrl);
+        }
+      }, 100);
+    }
+    
+    function updateCatSprite() {
+      if (!currentCommand) {
+        setCatSprite('stand');
+        return;
+      }
+      
+      const now = Date.now();
+      const elapsed = now - currentCommand.startTime;
+      const isComplete = elapsed >= currentCommand.duration;
+      
+      switch (currentCommand.type) {
+        case 'walk':
+          if (isComplete) {
+            setCatSprite('stand');
+          } else {
+            setCatSprite('walk');
+          }
+          break;
+        
+        case 'jump':
+          // 跳跃时使用 walk 动画
+          if (isComplete) {
+            setCatSprite('stand');
+          } else {
+            setCatSprite('walk');
+          }
+          break;
+        
+        case 'edge_touch':
+          // 边缘触摸使用 touch.gif
+          if (isComplete) {
+            setCatSprite('stand');
+          } else {
+            setCatSprite('touch');
+          }
+          break;
+          
+        case 'interact':
+          if (isComplete) {
+            setCatSprite('stand');
+            // Restore object visibility
+            if (currentCommand.objId) {
+              const objEl = document.getElementById(`obj-${currentCommand.objId}`);
+              if (objEl) objEl.classList.remove('hidden');
+            }
+          } else {
+            // Use action image if available, otherwise touch.gif
+            if (currentCommand.objActionImg) {
+              setCatSprite('custom', currentCommand.objActionImg);
+            } else {
+              setCatSprite('touch');
+            }
+          }
+          break;
+          
+        case 'stand':
+        default:
+          setCatSprite('stand');
+          break;
+      }
+    }
+    
+    // ============================================
+    // Render Loop (requestAnimationFrame)
+    // ============================================
+    function renderLoop(timestamp) {
+      if (!isPaused) {
+        updateCatPosition();
+        updateCatSprite();
+      }
+      
+      requestAnimationFrame(renderLoop);
+    }
+    
+    // ============================================
+    // Firebase Listeners
+    // ============================================
+    function setupFirebaseListeners() {
+      // Connection state
+      db.ref('.info/connected').on('value', (snapshot) => {
+        isConnected = snapshot.val() === true;
+        statusDot.classList.toggle('connected', isConnected);
+        statusText.textContent = isConnected ? '已连接' : '连接中...';
+      });
+      
+      // 服务器时间同步 - 计算延迟
+      db.ref('serverTime').on('value', (snapshot) => {
+        const serverTime = snapshot.val();
+        if (serverTime) {
+          const localTime = Date.now();
+          const newOffset = localTime - serverTime;
+          
+          // 平滑更新（避免跳跃）
+          if (serverTimeOffset === 0) {
+            serverTimeOffset = newOffset;
+          } else {
+            serverTimeOffset = serverTimeOffset * 0.8 + newOffset * 0.2;
+          }
+          
+          // 显示延迟
+          const lag = Math.abs(newOffset);
+          if (lag > 500) {
+            statusText.textContent = `已连接 (延迟: ${lag}ms)`;
+          }
+        }
+      });
+      
+      // Current theme
+      db.ref('currentTheme').on('value', async (snapshot) => {
+        const newThemeId = snapshot.val();
+        
+        if (newThemeId && newThemeId !== currentThemeId) {
+          currentThemeId = newThemeId;
+          console.log(`🎨 Theme: ${currentThemeId}`);
+          
+          // Load theme data
+          const themeSnapshot = await db.ref(`themes/${currentThemeId}`).once('value');
+          themeData = themeSnapshot.val();
+          
+          await preloadThemeAssets();
+          renderBackground();
+          renderObjects();
+        }
+      });
+      
+      // Cat command - The core sync mechanism
+      db.ref('catCommand').on('value', (snapshot) => {
+        const command = snapshot.val();
+        
+        if (!command) return;
+        
+        // Validate
+        if (typeof command.startTime !== 'number' || typeof command.duration !== 'number') {
+          console.warn('Invalid command:', command);
+          return;
+        }
+        
+        // 检测是否是新命令
+        const isNewCommand = !currentCommand || currentCommand.startTime !== command.startTime;
+        
+        if (isNewCommand) {
+          // 计算服务器时间对应的本地时间
+          // 如果服务器时间是 T，本地时间是 T + offset
+          // 所以命令的本地开始时间 = command.startTime + serverTimeOffset
+          const adjustedCommand = {
+            ...command,
+            // 调整后的开始时间（转换为本地时间）
+            localStartTime: command.startTime + serverTimeOffset
+          };
+          
+          currentCommand = adjustedCommand;
+          currentSpriteName = null;
+          
+          const now = Date.now();
+          const elapsed = now - adjustedCommand.localStartTime;
+          const progress = (elapsed / command.duration * 100).toFixed(0);
+          
+          console.log(`📡 Command: ${command.type} | ${command.startX.toFixed(0)}→${command.targetX.toFixed(0)} | ${(command.duration/1000).toFixed(1)}s | progress: ${progress}% | offset: ${serverTimeOffset.toFixed(0)}ms`);
+        }
+      });
+    }
+    
+    // ============================================
+    // Initialization
+    // ============================================
+    async function init() {
+      console.log('🚀 Initializing Cyber Cat Viewer...');
+      
+      // 先计算 16:9 尺寸
+      resizeGameStage();
+      
+      // Check orientation
+      checkOrientation();
+      
+      // Preload cat sprites
+      await preloadCatSprites();
+      
+      // Set initial sprite
+      setCatSprite('stand');
+      catElement.style.left = '50%';
+      catElement.style.top = '80%';
+      
+      // Setup Firebase listeners
+      setupFirebaseListeners();
+      
+      // Start render loop
+      requestAnimationFrame(renderLoop);
+      
+      // Hide loading overlay
+      setTimeout(() => {
+        loadingOverlay.classList.add('hidden');
+      }, 500);
+      
+      console.log('✅ Viewer initialized');
+    }
+    
+    // Start initialization when DOM is ready
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
